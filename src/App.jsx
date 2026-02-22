@@ -199,6 +199,9 @@ function App() {
   const thinkingStartRef = useRef(null);
   const pendingChunksRef = useRef([]);
   const flushTimerRef = useRef(null);
+  const isThinkingRef = useRef(false);
+
+  useEffect(() => { isThinkingRef.current = isThinking; }, [isThinking]);
 
   /* ── Close lang menu on outside click ── */
   useEffect(() => {
@@ -279,12 +282,12 @@ function App() {
           break;
 
         case "agent_chat_response_part":
-          if (data.agent_chat_response_part_event?.text) {
-            const chunk = data.agent_chat_response_part_event.text;
+          if (data.text_response_part?.text && data.text_response_part.type === "delta") {
+            const chunk = data.text_response_part.text;
             const elapsed =
               Date.now() - (thinkingStartRef.current || Date.now());
 
-            if (elapsed < THINKING_MIN_MS && isThinking) {
+            if (elapsed < THINKING_MIN_MS && isThinkingRef.current) {
               pendingChunksRef.current.push(chunk);
               scheduleFlush();
             } else {
@@ -336,7 +339,7 @@ function App() {
       setStatus("disconnected");
       setIsThinking(false);
     };
-  }, [isThinking, scheduleFlush, selectedLang]);
+  }, [scheduleFlush, selectedLang]);
 
   const sendMessage = useCallback(() => {
     const text = inputText.trim();
